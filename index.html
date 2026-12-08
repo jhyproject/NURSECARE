@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>NURSECARE | Nursing Information System</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root {
+    --navy:#17324d;
+    --blue:#247ba0;
+    --teal:#35a7a0;
+    --bg:#f3f6fa;
+    --white:#ffffff;
+    --red:#dc3545;
+}
+
+* {
+    box-sizing:border-box;
+}
+
+body {
+    margin:0;
+    font-family:Arial,sans-serif;
+    background:var(--bg);
+    color:#263445;
+}
+
+button {
+    cursor:pointer;
+    border:none;
+    border-radius:6px;
+    padding:10px 15px;
+    background:var(--blue);
+    color:white;
+}
+
+input,select,textarea {
+    width:100%;
+    padding:11px;
+    border:1px solid #d5dce5;
+    border-radius:6px;
+    margin:7px 0 15px;
+}
+
+.login {
+    max-width:380px;
+    margin:100px auto;
+    background:white;
+    padding:30px;
+    border-radius:12px;
+    box-shadow:0 5px 20px #0001;
+}
+
+.login h2 {
+    text-align:center;
+    color:var(--navy);
+}
+
+header {
+    background:var(--navy);
+    color:white;
+    padding:20px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+.container {
+    display:flex;
+    min-height:90vh;
+}
+
+.sidebar {
+    width:230px;
+    background:#fff;
+    padding:20px;
+}
+
+.sidebar button {
+    display:block;
+    width:100%;
+    margin-bottom:10px;
+    text-align:left;
+    background:#edf3f8;
+    color:var(--navy);
+}
+
+.sidebar button:hover {
+    background:#dcebf4;
+}
+
+.content {
+    flex:1;
+    padding:25px;
+    min-width:0;
+}
+
+.card {
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    margin-bottom:20px;
+    box-shadow:0 2px 8px #0001;
+}
+
+.stats {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+    gap:15px;
+}
+
+.stat {
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    border-left:5px solid var(--teal);
+}
+
+table {
+    width:100%;
+    border-collapse:collapse;
+    background:white;
+}
+
+th,td {
+    padding:12px;
+    border-bottom:1px solid #eee;
+    text-align:left;
+}
+
+th {
+    background:#edf3f8;
+}
+
+.table-wrap {
+    overflow-x:auto;
+}
+
+.hidden {
+    display:none !important;
+}
+
+.danger {
+    background:var(--red);
+}
+
+@media(max-width:700px) {
+    .container {
+        flex-direction:column;
+    }
+
+    .sidebar {
+        width:100%;
+        display:flex;
+        flex-wrap:wrap;
+        gap:5px;
+    }
+
+    .sidebar button {
+        width:auto;
+        flex:1 1 130px;
+    }
+
+    .content {
+        padding:12px;
+    }
+
+    header {
+        flex-wrap:wrap;
+        gap:10px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+
+<div id="loginPage" class="login">
+
+<h2>NURSECARE</h2>
+<p style="text-align:center">
+Nursing Information System
+</p>
+
+<label>Email Administrator</label>
+<input type="email" id="email" placeholder="Email admin">
+
+<label>Password</label>
+<input type="password" id="password" placeholder="Password">
+
+<button onclick="login()" style="width:100%">
+LOGIN
+</button>
+
+<p id="loginError" style="color:red"></p>
+
+</div>
+
+
+<!-- APLIKASI -->
+
+<div id="app" class="hidden">
+
+<header>
+    <div>
+        <h2>NURSECARE</h2>
+        <small>Nursing Information System</small>
+    </div>
+
+    <button class="danger" onclick="logout()">
+        Logout
+    </button>
+</header>
+
+<div class="container">
+
+<nav class="sidebar">
+
+<button onclick="showPage('dashboard')">
+Dashboard
+</button>
+
+<button onclick="showPage('patients')">
+Data Pasien
+</button>
+
+<button onclick="showPage('registration')">
+Registrasi Pasien
+</button>
+
+<button onclick="showPage('reports')">
+Laporan
+</button>
+
+</nav>
+
+
+<main class="content">
+
+<!-- DASHBOARD -->
+
+<section id="dashboard">
+
+<h2>Dashboard</h2>
+
+<div class="stats">
+
+<div class="stat">
+<h3 id="totalPatients">0</h3>
+<p>Total Pasien</p>
+</div>
+
+<div class="stat">
+<h3 id="totalVisits">0</h3>
+<p>Total Kunjungan</p>
+</div>
+
+<div class="stat">
+<h3>ONLINE</h3>
+<p>Status Database</p>
+</div>
+
+</div>
+
+<div class="card">
+<h3>Informasi Sistem</h3>
+<p>
+NURSECARE terhubung dengan database online.
+Data pasien dapat diakses melalui perangkat
+yang memiliki akun administrator.
+</p>
+<p id="syncStatus">Menghubungkan database...</p>
+</div>
+
+</section>
+
+
+<!-- DATA PASIEN -->
+
+<section id="patients" class="hidden">
+
+<h2>Data Pasien</h2>
+
+<div class="card">
+
+<input
+type="text"
+id="search"
+placeholder="Cari nama atau nomor rekam medis..."
+oninput="renderPatients()">
+
+<div class="table-wrap">
+
+<table>
+
+<thead>
+<tr>
+<th>No.</th>
+<th>No. RM</th>
+<th>Nama</th>
+<th>Jenis Kelamin</th>
+<th>Jenis Kunjungan</th>
+<th>Aksi</th>
+</tr>
+</thead>
+
+<tbody id="patientTable"></tbody>
+
+</table>
+
+</div>
+
+</div>
+
+</section>
+
+
+<!-- REGISTRASI -->
+
+<section id="registration" class="hidden">
+
+<h2>Registrasi Pasien</h2>
+
+<div class="card">
+
+<form id="patientForm">
+
+<label>Nomor Rekam Medis</label>
+<input id="mr" required>
+
+<label>Nama Pasien</label>
+<input id="name" required>
+
+<label>Tanggal Lahir</label>
+<input type="date" id="birth">
+
+<label>Jenis Kelamin</label>
+<select id="gender">
+<option value="">Pilih</option>
+<option value="Laki-laki">Laki-laki</option>
+<option value="Perempuan">Perempuan</option>
+</select>
+
+<label>Alamat</label>
+<textarea id="address"></textarea>
+
+<label>Nomor Telepon</label>
+<input id="phone">
+
+<label>Jenis Kunjungan</label>
+<select id="visit">
+<option value="Rawat Jalan">Rawat Jalan</option>
+<option value="Rawat Inap">Rawat Inap</option>
+</select>
+
+<label>Diagnosis</label>
+<textarea id="diagnosis"></textarea>
+
+<button type="submit">
+Simpan Data Pasien
+</button>
+
+</form>
+
+<p id="formMessage"></p>
+
+</div>
+
+</section>
+
+
+<!-- LAPORAN -->
+
+<section id="reports" class="hidden">
+
+<h2>Laporan Pasien</h2>
+
+<div class="card">
+
+<p>Jumlah seluruh pasien:</p>
+
+<h2 id="reportTotal">0</h2>
+
+<button onclick="exportCSV()">
+Ekspor Data CSV
+</button>
+
+</div>
+
+</section>
+
+</main>
+</div>
+</div>
+
+
+<script>
+
+// ===================================
+// KONFIGURASI SUPABASE
+// ===================================
+
+// GANTI DENGAN PROJECT URL DAN ANON KEY
+// MILIK PROJECT SUPABASE KAMU.
+
+const SUPABASE_URL = "https://dfyvyuaqirpsracqruho.supabase.co";
+const SUPABASE_KEY = "sb_publishable_4o5QhuKNRLQrAFByiyec4g_lii0YbX7";
+
+const db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+let patients = [];
+
+
+// ===================================
+// LOGIN ADMIN
+// ===================================
+
+async function login() {
+
+    const email = document.getElementById("email").value;
+    const password = document.getElementById("password").value;
+
+    const {data,error} = await db.auth.signInWithPassword({
+        email,
+        password
+    });
+
+    if(error) {
+
+        document.getElementById("loginError").innerText =
+            "Login gagal: " + error.message;
+
+        return;
+    }
+
+    openApp();
+}
+
+
+// ===================================
+// CEK SESSION
+// ===================================
+
+async function checkSession() {
+
+    const {data} = await db.auth.getSession();
+
+    if(data.session) {
+        openApp();
+    }
+}
+
+
+// ===================================
+// TAMPILKAN APLIKASI
+// ===================================
+
+function openApp() {
+
+    document.getElementById("loginPage")
+    .classList.add("hidden");
+
+    document.getElementById("app")
+    .classList.remove("hidden");
+
+    loadPatients();
+    subscribePatients();
+}
+
+
+// ===================================
+// LOGOUT
+// ===================================
+
+async function logout() {
+
+    await db.auth.signOut();
+
+    location.reload();
+}
+
+
+// ===================================
+// NAVIGASI
+// ===================================
+
+function showPage(page) {
+
+    document.querySelectorAll("main section")
+    .forEach(section => {
+        section.classList.add("hidden");
+    });
+
+    document.getElementById(page)
+    .classList.remove("hidden");
+
+}
+
+
+// ===================================
+// AMBIL DATA PASIEN
+// ===================================
+
+async function loadPatients() {
+
+    const {data,error} = await db
+        .from("patients")
+        .select("*")
+        .order("created_at",{ascending:false});
+
+    if(error) {
+
+        document.getElementById("syncStatus").innerText =
+            "Database error: " + error.message;
+
+        return;
+    }
+
+    patients = data || [];
+
+    renderPatients();
+
+    updateDashboard();
+
+    document.getElementById("syncStatus").innerText =
+        "Database online - Sinkronisasi aktif";
+}
+
+
+// ===================================
+// TAMBAH PASIEN
+// ===================================
+
+document.getElementById("patientForm")
+.addEventListener("submit",async function(e) {
+
+    e.preventDefault();
+
+    const patient = {
+
+        medical_record:
+        document.getElementById("mr").value,
+
+        name:
+        document.getElementById("name").value,
+
+        birth_date:
+        document.getElementById("birth").value || null,
+
+        gender:
+        document.getElementById("gender").value,
+
+        address:
+        document.getElementById("address").value,
+
+        phone:
+        document.getElementById("phone").value,
+
+        visit_type:
+        document.getElementById("visit").value,
+
+        diagnosis:
+        document.getElementById("diagnosis").value
+
+    };
+
+    const {error} = await db
+        .from("patients")
+        .insert([patient]);
+
+    if(error) {
+
+        document.getElementById("formMessage").innerText =
+            "Gagal menyimpan: " + error.message;
+
+        return;
+    }
+
+    document.getElementById("formMessage").innerText =
+        "Data berhasil disimpan ke database online.";
+
+    this.reset();
+
+    await loadPatients();
+
+});
+
+
+// ===================================
+// TAMPILKAN DATA
+// ===================================
+
+function renderPatients() {
+
+    const keyword =
+        document.getElementById("search").value.toLowerCase();
+
+    const filtered = patients.filter(p =>
+        p.name.toLowerCase().includes(keyword) ||
+        p.medical_record.toLowerCase().includes(keyword)
+    );
+
+    document.getElementById("patientTable").innerHTML =
+    filtered.map((p,i)=>`
+
+        <tr>
+
+            <td>${i+1}</td>
+
+            <td>${escapeHTML(p.medical_record)}</td>
+
+            <td>${escapeHTML(p.name)}</td>
+
+            <td>${escapeHTML(p.gender || "-")}</td>
+
+            <td>${escapeHTML(p.visit_type || "-")}</td>
+
+            <td>
+                <button class="danger"
+                onclick="deletePatient(${p.id})">
+                Hapus
+                </button>
+            </td>
+
+        </tr>
+
+    `).join("");
+
+}
+
+
+// ===================================
+// HAPUS PASIEN
+// ===================================
+
+async function deletePatient(id) {
+
+    if(!confirm("Hapus data pasien ini?")) return;
+
+    const {error} = await db
+        .from("patients")
+        .delete()
+        .eq("id",id);
+
+    if(error) {
+
+        alert("Gagal menghapus data: " + error.message);
+
+        return;
+    }
+
+    await loadPatients();
+
+}
+
+
+// ===================================
+// SINKRONISASI REALTIME
+// ===================================
+
+function subscribePatients() {
+
+    db.channel("patient-sync")
+
+    .on(
+        "postgres_changes",
+        {
+            event:"*",
+            schema:"public",
+            table:"patients"
+        },
+
+        payload => {
+
+            loadPatients();
+
+        }
+    )
+
+    .subscribe();
+
+}
+
+
+// ===================================
+// DASHBOARD
+// ===================================
+
+function updateDashboard() {
+
+    document.getElementById("totalPatients")
+    .innerText = patients.length;
+
+    document.getElementById("totalVisits")
+    .innerText = patients.length;
+
+    document.getElementById("reportTotal")
+    .innerText = patients.length;
+
+}
+
+
+// ===================================
+// EKSPOR CSV
+// ===================================
+
+function exportCSV() {
+
+    const header = [
+        "Nomor RM",
+        "Nama",
+        "Tanggal Lahir",
+        "Jenis Kelamin",
+        "Alamat",
+        "Telepon",
+        "Kunjungan",
+        "Diagnosis"
+    ];
+
+    const rows = patients.map(p => [
+        p.medical_record,
+        p.name,
+        p.birth_date,
+        p.gender,
+        p.address,
+        p.phone,
+        p.visit_type,
+        p.diagnosis
+    ]);
+
+    const csv = [header,...rows]
+    .map(row => row.map(v =>
+        '"' + String(v ?? "").replace(/"/g,'""') + '"'
+    ).join(","))
+    .join("\n");
+
+    const blob = new Blob(
+        ["\uFEFF"+csv],
+        {type:"text/csv;charset=utf-8;"}
+    );
+
+    const link = document.createElement("a");
+
+    link.href = URL.createObjectURL(blob);
+    link.download = "Laporan_NURSECARE.csv";
+    link.click();
+
+    URL.revokeObjectURL(link.href);
+
+}
+
+
+// ===================================
+// ESCAPE HTML
+// ===================================
+
+function escapeHTML(value) {
+
+    return String(value ?? "").replace(/[&<>"']/g,
+        char => ({
+            "&":"&amp;",
+            "<":"&lt;",
+            ">":"&gt;",
+            '"':"&quot;",
+            "'":"&#039;"
+        })[char]
+    );
+
+}
+
+
+// ===================================
+// MULAI APLIKASI
+// ===================================
+
+checkSession();
+
+</script>
+
+</body>
+</html>
