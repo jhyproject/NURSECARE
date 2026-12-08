@@ -1,485 +1,261 @@
 <!DOCTYPE html>
 <html lang="id">
-
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
 <title>NURSECARE | Nursing Information System</title>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
-
-:root {
+:root{
     --navy:#17324d;
     --blue:#247ba0;
     --teal:#35a7a0;
     --bg:#f3f6fa;
-    --white:#ffffff;
     --red:#dc3545;
+    --line:#dce3ea;
 }
-
-* {
-    box-sizing:border-box;
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:var(--bg);color:#263238}
+button{cursor:pointer;border:0;border-radius:7px;padding:10px 14px;color:white;background:var(--blue);font-weight:bold}
+button:hover{opacity:.85}
+button:disabled{opacity:.6;cursor:not-allowed}
+input,select,textarea{width:100%;padding:10px;margin:6px 0 13px;border:1px solid #cbd5e1;border-radius:7px;font-size:14px;background:#fff}
+textarea{min-height:70px;resize:vertical}
+label{font-size:13px;font-weight:bold;color:#34495e}
+header{background:var(--navy);color:white;padding:16px 22px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;min-height:70px}
+header h2{margin:0;font-size:22px}
+header small{display:block;margin-top:3px;color:#d5e2ec}
+header>div:last-child{display:flex;align-items:center;gap:12px}
+.login{min-height:100vh;max-width:none;margin:0;background:linear-gradient(135deg,#edf3f8,#f7f9fb);padding:20px;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.login h2{color:var(--navy);font-size:28px;margin:0 0 8px}
+.login p{color:#64748b}
+.login hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+.login label{display:block;text-align:left}
+.login input{margin-bottom:15px}
+.login button{width:100%;padding:12px}
+#loginPage{width:100%}
+#loginPage>*{width:100%;max-width:420px}
+#loginPage h2,#loginPage p{text-align:center}
+#loginPage hr{max-width:420px}
+#app{display:block}
+.container{display:flex;min-height:calc(100vh - 70px)}
+.sidebar{width:240px;background:white;padding:14px;border-right:1px solid var(--line);flex-shrink:0}
+.sidebar button{display:block;width:100%;margin:4px 0;text-align:left;background:transparent;color:var(--navy);border-radius:7px;padding:11px 13px}
+.sidebar button.active,.sidebar button:hover{background:#e8f2f7;color:var(--navy);opacity:1}
+.content{flex:1;padding:22px;min-width:0}
+section{display:none}
+section:not(.hidden){display:block}
+.hidden{display:none!important}
+section h2{color:var(--navy);margin:0 0 18px;font-size:22px}
+.card{background:white;padding:18px;border-radius:10px;margin-bottom:17px;box-shadow:0 2px 8px #0001}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin:18px 0}
+.stat{background:white;padding:20px;border-radius:10px;border-left:5px solid var(--teal);box-shadow:0 2px 8px #0001}
+.stat h2{font-size:25px;color:var(--navy);margin:0 0 8px}
+.stat p{margin:0;color:#64748b;font-size:13px}
+table{width:100%;border-collapse:collapse;background:white;min-width:650px}
+th,td{padding:12px;border-bottom:1px solid #eee;text-align:left;font-size:13px}
+th{background:#edf3f8;color:#263b50}
+.table-wrap{overflow-x:auto}
+.danger{background:var(--red)}
+.success{color:#198754}
+.error{color:var(--red)}
+.status{display:block;padding:10px;background:#e8f5f1;border-radius:6px;margin-top:15px;overflow-wrap:anywhere;font-size:13px}
+#loginError{color:var(--red);font-size:13px;text-align:center}
+@media(max-width:760px){
+    .container{display:block}
+    .sidebar{width:100%;display:grid;grid-template-columns:repeat(2,1fr);gap:5px;padding:10px}
+    .sidebar button{font-size:12px;padding:9px;margin:0}
+    .content{padding:14px}
+    header{gap:10px;padding:14px 16px}
+    header>div:last-child{flex-wrap:wrap}
+    .stats{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
 }
-
-body {
-    margin:0;
-    font-family:Arial,sans-serif;
-    background:var(--bg);
-    color:#263445;
+@media print{
+    header,.sidebar,button{display:none!important}
+    .container{display:block}
+    .content{padding:0}
 }
-
-button {
-    cursor:pointer;
-    border:none;
-    border-radius:6px;
-    padding:11px 16px;
-    background:var(--blue);
-    color:white;
-}
-
-button:hover {
-    opacity:.85;
-}
-
-button:disabled {
-    opacity:.6;
-    cursor:not-allowed;
-}
-
-input,select,textarea {
-    width:100%;
-    padding:11px;
-    border:1px solid #d5dce5;
-    border-radius:6px;
-    margin:7px 0 15px;
-    font-size:14px;
-}
-
-textarea {
-    min-height:80px;
-}
-
-.login {
-    max-width:400px;
-    margin:90px auto;
-    background:white;
-    padding:30px;
-    border-radius:12px;
-    box-shadow:0 5px 20px #0001;
-}
-
-.login h2 {
-    text-align:center;
-    color:var(--navy);
-}
-
-.login button {
-    width:100%;
-}
-
-header {
-    background:var(--navy);
-    color:white;
-    padding:18px 25px;
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-}
-
-.container {
-    display:flex;
-    min-height:90vh;
-}
-
-.sidebar {
-    width:230px;
-    background:white;
-    padding:20px;
-}
-
-.sidebar button {
-    display:block;
-    width:100%;
-    margin-bottom:10px;
-    text-align:left;
-    background:#edf3f8;
-    color:var(--navy);
-}
-
-.sidebar button:hover {
-    background:#dcebf4;
-}
-
-.content {
-    flex:1;
-    padding:25px;
-    min-width:0;
-}
-
-.card {
-    background:white;
-    padding:20px;
-    border-radius:10px;
-    margin-bottom:20px;
-    box-shadow:0 2px 8px #0001;
-}
-
-.stats {
-    display:grid;
-    grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
-    gap:15px;
-}
-
-.stat {
-    background:white;
-    padding:20px;
-    border-radius:10px;
-    border-left:5px solid var(--teal);
-}
-
-.stat h2 {
-    color:var(--navy);
-}
-
-table {
-    width:100%;
-    border-collapse:collapse;
-    background:white;
-}
-
-th,td {
-    padding:12px;
-    border-bottom:1px solid #eee;
-    text-align:left;
-}
-
-th {
-    background:#edf3f8;
-}
-
-.table-wrap {
-    overflow-x:auto;
-}
-
-.hidden {
-    display:none !important;
-}
-
-.danger {
-    background:var(--red);
-}
-
-.success {
-    color:green;
-}
-
-.error {
-    color:red;
-}
-
-.status {
-    padding:10px;
-    background:#e8f5f1;
-    border-radius:6px;
-    margin-top:15px;
-    overflow-wrap:anywhere;
-}
-
-@media(max-width:700px) {
-
-    .container {
-        flex-direction:column;
-    }
-
-    .sidebar {
-        width:100%;
-        display:flex;
-        flex-wrap:wrap;
-        gap:5px;
-    }
-
-    .sidebar button {
-        width:auto;
-        flex:1 1 130px;
-    }
-
-    .content {
-        padding:12px;
-    }
-
-    header {
-        flex-wrap:wrap;
-        gap:10px;
-    }
-
-}
-
 </style>
 </head>
 
 <body>
 
 <!-- LOGIN -->
-
 <div id="loginPage" class="login">
+    <h2>NURSECARE</h2>
+    <p>Nursing Information System</p>
+    <hr>
 
-<h2>NURSECARE</h2>
+    <label>Email akun Supabase</label>
+    <input
+        type="email"
+        id="username"
+        placeholder="Masukkan email yang terdaftar di Supabase"
+        autocomplete="username"
+        required
+    >
 
-<p style="text-align:center">
-Nursing Information System
-</p>
+    <small style="display:block;color:#64748b;margin-top:-8px;margin-bottom:14px">
+        Gunakan email dan password akun yang sudah dibuat di Supabase Authentication.
+    </small>
 
-<hr>
+    <label>Password</label>
+    <input
+        type="password"
+        id="password"
+        placeholder="Masukkan password"
+        autocomplete="current-password"
+        required
+    >
 
-<label>Username</label>
-
-<input
-type="text"
-id="username"
-placeholder="Masukkan username"
-autocomplete="username"
-required
->
-
-<label>Password</label>
-
-<input
-type="password"
-id="password"
-placeholder="Masukkan password"
-autocomplete="current-password"
-required
->
-
-<button onclick="login()" id="loginButton">
-LOGIN
-</button>
-
-<p id="loginError" class="error"></p>
-
+    <button onclick="login()" id="loginButton">LOGIN</button>
+    <p id="loginError" class="error"></p>
 </div>
 
-
 <!-- APLIKASI UTAMA -->
-
 <div id="app" class="hidden">
 
 <header>
+    <div>
+        <h2>NURSECARE</h2>
+        <small>Nursing Information System</small>
+    </div>
 
-<div>
-<h2 style="margin:0">NURSECARE</h2>
-<small>Nursing Information System</small>
-</div>
-
-<div>
-<span id="adminName">Administrator</span>
-
-<button class="danger" onclick="logout()">
-Logout
-</button>
-</div>
-
+    <div>
+        <span id="adminName">Administrator</span>
+        <button class="danger" onclick="logout()">Logout</button>
+    </div>
 </header>
-
 
 <div class="container">
 
 <nav class="sidebar">
-
-<button onclick="showPage('dashboard')">
-Dashboard
-</button>
-
-<button onclick="showPage('patients')">
-Data Pasien
-</button>
-
-<button onclick="showPage('registration')">
-Registrasi Pasien
-</button>
-
-<button onclick="showPage('reports')">
-Laporan
-</button>
-
+    <button onclick="showPage('dashboard')">Dashboard</button>
+    <button onclick="showPage('patients')">Data Pasien</button>
+    <button onclick="showPage('registration')">Registrasi Pasien</button>
+    <button onclick="showPage('reports')">Laporan</button>
 </nav>
-
 
 <main class="content">
 
-
 <!-- DASHBOARD -->
-
 <section id="dashboard">
+    <h2>Dashboard</h2>
 
-<h2>Dashboard</h2>
+    <div class="stats">
+        <div class="stat">
+            <h2 id="totalPatients">0</h2>
+            <p>Total Pasien</p>
+        </div>
 
-<div class="stats">
+        <div class="stat">
+            <h2 id="totalVisits">0</h2>
+            <p>Total Kunjungan</p>
+        </div>
 
-<div class="stat">
-<h2 id="totalPatients">0</h2>
-<p>Total Pasien</p>
-</div>
+        <div class="stat">
+            <h2>ONLINE</h2>
+            <p>Status Sistem</p>
+        </div>
+    </div>
 
-<div class="stat">
-<h2 id="totalVisits">0</h2>
-<p>Total Kunjungan</p>
-</div>
-
-<div class="stat">
-<h2>ONLINE</h2>
-<p>Status Sistem</p>
-</div>
-
-</div>
-
-<div class="card">
-
-<h3>Informasi Sistem</h3>
-
-<p>
-NURSECARE merupakan sistem informasi pelayanan
-keperawatan berbasis web.
-</p>
-
-<div class="status" id="syncStatus">
-Menghubungkan database...
-</div>
-
-</div>
-
+    <div class="card">
+        <h3>Informasi Sistem</h3>
+        <p>NURSECARE merupakan sistem informasi pelayanan keperawatan berbasis web.</p>
+        <div class="status" id="syncStatus">Menghubungkan database...</div>
+    </div>
 </section>
-
 
 <!-- DATA PASIEN -->
-
 <section id="patients" class="hidden">
+    <h2>Data Pasien</h2>
 
-<h2>Data Pasien</h2>
+    <div class="card">
+        <input
+            type="text"
+            id="search"
+            placeholder="Cari nama atau nomor rekam medis..."
+            oninput="renderPatients()"
+        >
 
-<div class="card">
-
-<input
-type="text"
-id="search"
-placeholder="Cari nama atau nomor rekam medis..."
-oninput="renderPatients()"
->
-
-<div class="table-wrap">
-
-<table>
-
-<thead>
-
-<tr>
-<th>No.</th>
-<th>No. RM</th>
-<th>Nama Pasien</th>
-<th>Jenis Kelamin</th>
-<th>Kunjungan</th>
-<th>Aksi</th>
-</tr>
-
-</thead>
-
-<tbody id="patientTable"></tbody>
-
-</table>
-
-</div>
-
-</div>
-
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>No.</th>
+                        <th>No. RM</th>
+                        <th>Nama Pasien</th>
+                        <th>Jenis Kelamin</th>
+                        <th>Kunjungan</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="patientTable"></tbody>
+            </table>
+        </div>
+    </div>
 </section>
-
 
 <!-- REGISTRASI PASIEN -->
-
 <section id="registration" class="hidden">
+    <h2>Registrasi Pasien</h2>
 
-<h2>Registrasi Pasien</h2>
+    <div class="card">
+        <form id="patientForm">
 
-<div class="card">
+            <label>Nomor Rekam Medis</label>
+            <input type="text" id="mr" required>
 
-<form id="patientForm">
+            <label>Nama Pasien</label>
+            <input type="text" id="name" required>
 
-<label>Nomor Rekam Medis</label>
-<input type="text" id="mr" required>
+            <label>Tanggal Lahir</label>
+            <input type="date" id="birth">
 
-<label>Nama Pasien</label>
-<input type="text" id="name" required>
+            <label>Jenis Kelamin</label>
+            <select id="gender">
+                <option value="">Pilih Jenis Kelamin</option>
+                <option value="Laki-laki">Laki-laki</option>
+                <option value="Perempuan">Perempuan</option>
+            </select>
 
-<label>Tanggal Lahir</label>
-<input type="date" id="birth">
+            <label>Alamat</label>
+            <textarea id="address"></textarea>
 
-<label>Jenis Kelamin</label>
+            <label>Nomor Telepon</label>
+            <input type="tel" id="phone">
 
-<select id="gender">
-<option value="">Pilih Jenis Kelamin</option>
-<option value="Laki-laki">Laki-laki</option>
-<option value="Perempuan">Perempuan</option>
-</select>
+            <label>Jenis Kunjungan</label>
+            <select id="visit">
+                <option value="Rawat Jalan">Rawat Jalan</option>
+                <option value="Rawat Inap">Rawat Inap</option>
+            </select>
 
-<label>Alamat</label>
-<textarea id="address"></textarea>
+            <label>Diagnosis</label>
+            <textarea id="diagnosis"></textarea>
 
-<label>Nomor Telepon</label>
-<input type="tel" id="phone">
+            <button type="submit" id="saveButton">SIMPAN DATA</button>
+        </form>
 
-<label>Jenis Kunjungan</label>
-
-<select id="visit">
-<option value="Rawat Jalan">Rawat Jalan</option>
-<option value="Rawat Inap">Rawat Inap</option>
-</select>
-
-<label>Diagnosis</label>
-<textarea id="diagnosis"></textarea>
-
-<button type="submit" id="saveButton">
-SIMPAN DATA
-</button>
-
-</form>
-
-<p id="formMessage"></p>
-
-</div>
-
+        <p id="formMessage"></p>
+    </div>
 </section>
-
 
 <!-- LAPORAN -->
-
 <section id="reports" class="hidden">
+    <h2>Laporan Pasien</h2>
 
-<h2>Laporan Pasien</h2>
-
-<div class="card">
-
-<h3>Total Pasien</h3>
-
-<h1 id="reportTotal">0</h1>
-
-<button onclick="exportCSV()">
-EKSPOR LAPORAN CSV
-</button>
-
-</div>
-
+    <div class="card">
+        <h3>Total Pasien</h3>
+        <h1 id="reportTotal">0</h1>
+        <button onclick="exportCSV()">EKSPOR LAPORAN CSV</button>
+    </div>
 </section>
 
-
 </main>
-
 </div>
-
 </div>
-
 
 <script>
 
@@ -487,15 +263,13 @@ EKSPOR LAPORAN CSV
 // 1. KONFIGURASI SUPABASE
 // ======================================
 
-const SUPABASE_URL =
-"https://dfyvyuaqirpsracqruho.supabase.co";
+const SUPABASE_URL = "https://dfyvyuaqirpsracqruho.supabase.co";
 
-const SUPABASE_KEY =
-"sb_publishable_4o5QhuKNRLQrAFByiyec4g_lii0YbX7";
+const SUPABASE_KEY = "sb_publishable_4o5QhuKNRLQrAFByiyec4g_lii0YbX7";
 
 
 // ======================================
-// 2. MEMBUAT KONEKSI DATABASE
+// 2. KONEKSI DATABASE
 // ======================================
 
 if (!window.supabase) {
@@ -516,34 +290,26 @@ const db = window.supabase.createClient(
     }
 );
 
-
 let patients = [];
 let patientChannel = null;
 let loading = false;
 
 
 // ======================================
-// 3. LOGIN ADMINISTRATOR
+// 3. LOGIN SUPABASE
 // ======================================
 
 async function login() {
 
-    const username =
-        document.getElementById("username").value.trim();
-
-    const password =
-        document.getElementById("password").value;
-
-    const errorBox =
-        document.getElementById("loginError");
-
-    const button =
-        document.getElementById("loginButton");
+    const email = document.getElementById("username").value.trim().toLowerCase();
+    const password = document.getElementById("password").value;
+    const errorBox = document.getElementById("loginError");
+    const button = document.getElementById("loginButton");
 
     errorBox.innerText = "";
 
-    if (username !== "admin") {
-        errorBox.innerText = "Username tidak sesuai!";
+    if (!email || !email.includes("@")) {
+        errorBox.innerText = "Masukkan email akun yang terdaftar di Supabase.";
         return;
     }
 
@@ -556,41 +322,32 @@ async function login() {
     button.innerText = "MEMPROSES...";
 
     try {
-
-        const { data, error } =
-            await db.auth.signInWithPassword({
-
-                email: "admin@nursecare.local",
-                password: password
-
-            });
+        const { data, error } = await db.auth.signInWithPassword({
+            email: email,
+            password: password
+        });
 
         if (error) {
-
             console.error("Login error:", error);
+            errorBox.innerText = "Login gagal: " + error.message;
+            return;
+        }
 
-            errorBox.innerText =
-                "Login gagal: " + error.message;
-
+        if (!data || !data.session) {
+            errorBox.innerText = "Login belum berhasil. Periksa akun Supabase.";
             return;
         }
 
         await openApp();
 
     } catch (error) {
-
         console.error("Koneksi error:", error);
-
-        errorBox.innerText =
-            "Koneksi database gagal: " + error.message;
+        errorBox.innerText = "Koneksi database gagal: " + error.message;
 
     } finally {
-
         button.disabled = false;
         button.innerText = "LOGIN";
-
     }
-
 }
 
 
@@ -600,19 +357,13 @@ async function login() {
 
 async function openApp() {
 
-    document.getElementById("loginPage")
-        .classList.add("hidden");
+    document.getElementById("loginPage").classList.add("hidden");
+    document.getElementById("app").classList.remove("hidden");
 
-    document.getElementById("app")
-        .classList.remove("hidden");
-
-    document.getElementById("adminName")
-        .innerText = "Administrator";
+    document.getElementById("adminName").innerText = "Administrator";
 
     await loadPatients();
-
     subscribePatients();
-
 }
 
 
@@ -623,9 +374,7 @@ async function openApp() {
 async function checkSession() {
 
     try {
-
-        const { data, error } =
-            await db.auth.getSession();
+        const { data, error } = await db.auth.getSession();
 
         if (error) {
             console.error("Session error:", error);
@@ -637,11 +386,8 @@ async function checkSession() {
         }
 
     } catch (error) {
-
         console.error("Session gagal:", error);
-
     }
-
 }
 
 
@@ -651,22 +397,15 @@ async function checkSession() {
 
 async function logout() {
 
-    if (!confirm("Apakah kamu yakin ingin logout?")) {
-        return;
-    }
+    if (!confirm("Apakah kamu yakin ingin logout?")) return;
 
     if (patientChannel) {
-
         await db.removeChannel(patientChannel);
-
         patientChannel = null;
-
     }
 
     await db.auth.signOut();
-
     location.reload();
-
 }
 
 
@@ -676,14 +415,11 @@ async function logout() {
 
 function showPage(page) {
 
-    document.querySelectorAll("main section")
-        .forEach(section => {
-            section.classList.add("hidden");
-        });
+    document.querySelectorAll("main section").forEach(section => {
+        section.classList.add("hidden");
+    });
 
-    document.getElementById(page)
-        .classList.remove("hidden");
-
+    document.getElementById(page).classList.remove("hidden");
 }
 
 
@@ -696,47 +432,33 @@ async function loadPatients() {
     if (loading) return;
 
     loading = true;
-
-    document.getElementById("syncStatus")
-        .innerText = "Memuat data database...";
+    document.getElementById("syncStatus").innerText = "Memuat data database...";
 
     try {
-
         const { data, error } = await db
             .from("patients")
             .select("*")
-            .order("created_at", {
-                ascending: false
-            });
+            .order("created_at", { ascending: false });
 
-        if (error) {
-            throw error;
-        }
+        if (error) throw error;
 
         patients = data || [];
 
         renderPatients();
-
         updateDashboard();
 
-        document.getElementById("syncStatus")
-            .innerText =
+        document.getElementById("syncStatus").innerText =
             "Database terhubung. Data berhasil diperbarui.";
 
     } catch (error) {
-
         console.error("Gagal mengambil data:", error);
 
-        document.getElementById("syncStatus")
-            .innerText =
+        document.getElementById("syncStatus").innerText =
             "Gagal mengambil data: " + error.message;
 
     } finally {
-
         loading = false;
-
     }
-
 }
 
 
@@ -744,86 +466,50 @@ async function loadPatients() {
 // 9. MENYIMPAN DATA PASIEN
 // ======================================
 
-document.getElementById("patientForm")
-    .addEventListener("submit", async function(e) {
+document.getElementById("patientForm").addEventListener("submit", async function(e) {
 
-        e.preventDefault();
+    e.preventDefault();
 
-        const button =
-            document.getElementById("saveButton");
+    const button = document.getElementById("saveButton");
+    const message = document.getElementById("formMessage");
 
-        const message =
-            document.getElementById("formMessage");
+    button.disabled = true;
+    button.innerText = "MENYIMPAN...";
+    message.innerText = "";
 
-        button.disabled = true;
-        button.innerText = "MENYIMPAN...";
+    const patient = {
+        medical_record: document.getElementById("mr").value.trim(),
+        name: document.getElementById("name").value.trim(),
+        birth_date: document.getElementById("birth").value || null,
+        gender: document.getElementById("gender").value || null,
+        address: document.getElementById("address").value.trim(),
+        phone: document.getElementById("phone").value.trim(),
+        visit_type: document.getElementById("visit").value,
+        diagnosis: document.getElementById("diagnosis").value.trim()
+    };
 
-        message.innerText = "";
+    try {
+        const { error } = await db.from("patients").insert([patient]);
 
-        const patient = {
+        if (error) throw error;
 
-            medical_record:
-                document.getElementById("mr").value.trim(),
+        message.className = "success";
+        message.innerText = "Data pasien berhasil disimpan secara online.";
 
-            name:
-                document.getElementById("name").value.trim(),
+        this.reset();
+        await loadPatients();
 
-            birth_date:
-                document.getElementById("birth").value || null,
+    } catch (error) {
+        console.error("Gagal menyimpan:", error);
 
-            gender:
-                document.getElementById("gender").value || null,
+        message.className = "error";
+        message.innerText = "Gagal menyimpan data: " + error.message;
 
-            address:
-                document.getElementById("address").value.trim(),
-
-            phone:
-                document.getElementById("phone").value.trim(),
-
-            visit_type:
-                document.getElementById("visit").value,
-
-            diagnosis:
-                document.getElementById("diagnosis").value.trim()
-
-        };
-
-        try {
-
-            const { error } = await db
-                .from("patients")
-                .insert([patient]);
-
-            if (error) {
-                throw error;
-            }
-
-            message.className = "success";
-
-            message.innerText =
-                "Data pasien berhasil disimpan secara online.";
-
-            this.reset();
-
-            await loadPatients();
-
-        } catch (error) {
-
-            console.error("Gagal menyimpan:", error);
-
-            message.className = "error";
-
-            message.innerText =
-                "Gagal menyimpan data: " + error.message;
-
-        } finally {
-
-            button.disabled = false;
-            button.innerText = "SIMPAN DATA";
-
-        }
-
-    });
+    } finally {
+        button.disabled = false;
+        button.innerText = "SIMPAN DATA";
+    }
+});
 
 
 // ======================================
@@ -832,55 +518,32 @@ document.getElementById("patientForm")
 
 function renderPatients() {
 
-    const keyword =
-        document.getElementById("search").value.toLowerCase();
+    const keyword = document.getElementById("search").value.toLowerCase();
 
     const filtered = patients.filter(p => {
-
         return (
-
-            (p.name || "").toLowerCase().includes(keyword)
-
-            ||
-
-            (p.medical_record || "")
-                .toLowerCase().includes(keyword)
-
+            (p.name || "").toLowerCase().includes(keyword) ||
+            (p.medical_record || "").toLowerCase().includes(keyword)
         );
-
     });
 
-    document.getElementById("patientTable")
-        .innerHTML = filtered.map((p, i) => `
-
-            <tr>
-
-                <td>${i + 1}</td>
-
-                <td>${escapeHTML(p.medical_record)}</td>
-
-                <td>${escapeHTML(p.name)}</td>
-
-                <td>${escapeHTML(p.gender || "-")}</td>
-
-                <td>${escapeHTML(p.visit_type || "-")}</td>
-
-                <td>
-
-                    <button
+    document.getElementById("patientTable").innerHTML = filtered.map((p, i) => `
+        <tr>
+            <td>${i + 1}</td>
+            <td>${escapeHTML(p.medical_record)}</td>
+            <td>${escapeHTML(p.name)}</td>
+            <td>${escapeHTML(p.gender || "-")}</td>
+            <td>${escapeHTML(p.visit_type || "-")}</td>
+            <td>
+                <button
                     class="danger"
-                    onclick="deletePatient(${Number(p.id)})">
-
+                    data-id="${escapeHTML(p.id)}"
+                    onclick="deletePatient(this.dataset.id)">
                     Hapus
-
-                    </button>
-
-                </td>
-
-            </tr>
-
-        `).join("");
-
+                </button>
+            </td>
+        </tr>
+    `).join("");
 }
 
 
@@ -890,33 +553,23 @@ function renderPatients() {
 
 async function deletePatient(id) {
 
-    if (!confirm("Hapus data pasien ini?")) {
-        return;
-    }
+    if (!confirm("Hapus data pasien ini?")) return;
 
     try {
-
         const { error } = await db
             .from("patients")
             .delete()
             .eq("id", id);
 
-        if (error) {
-            throw error;
-        }
+        if (error) throw error;
 
         alert("Data berhasil dihapus.");
-
         await loadPatients();
 
     } catch (error) {
-
         console.error("Gagal menghapus:", error);
-
         alert("Gagal menghapus: " + error.message);
-
     }
-
 }
 
 
@@ -930,7 +583,6 @@ function subscribePatients() {
 
     patientChannel = db
         .channel("nursecare-patient-sync")
-
         .on(
             "postgres_changes",
             {
@@ -938,22 +590,14 @@ function subscribePatients() {
                 schema: "public",
                 table: "patients"
             },
-
             payload => {
-
                 console.log("Perubahan data:", payload);
-
                 loadPatients();
-
             }
         )
-
         .subscribe(status => {
-
             console.log("Realtime status:", status);
-
         });
-
 }
 
 
@@ -963,15 +607,9 @@ function subscribePatients() {
 
 function updateDashboard() {
 
-    document.getElementById("totalPatients")
-        .innerText = patients.length;
-
-    document.getElementById("totalVisits")
-        .innerText = patients.length;
-
-    document.getElementById("reportTotal")
-        .innerText = patients.length;
-
+    document.getElementById("totalPatients").innerText = patients.length;
+    document.getElementById("totalVisits").innerText = patients.length;
+    document.getElementById("reportTotal").innerText = patients.length;
 }
 
 
@@ -982,7 +620,6 @@ function updateDashboard() {
 function exportCSV() {
 
     const header = [
-
         "Nomor Rekam Medis",
         "Nama Pasien",
         "Tanggal Lahir",
@@ -991,11 +628,9 @@ function exportCSV() {
         "Telepon",
         "Jenis Kunjungan",
         "Diagnosis"
-
     ];
 
     const rows = patients.map(p => [
-
         p.medical_record,
         p.name,
         p.birth_date,
@@ -1004,41 +639,25 @@ function exportCSV() {
         p.phone,
         p.visit_type,
         p.diagnosis
-
     ]);
 
     const csv = [header, ...rows]
-
         .map(row => row.map(value =>
-
-            '"' +
-            String(value ?? "").replace(/"/g, '""') +
-            '"'
-
+            '"' + String(value ?? "").replace(/"/g, '""') + '"'
         ).join(","))
-
         .join("\n");
 
     const blob = new Blob(
-
         ["\uFEFF" + csv],
-
-        {
-            type: "text/csv;charset=utf-8;"
-        }
-
+        { type: "text/csv;charset=utf-8;" }
     );
 
     const link = document.createElement("a");
-
     link.href = URL.createObjectURL(blob);
-
     link.download = "Laporan_NURSECARE.csv";
-
     link.click();
 
     URL.revokeObjectURL(link.href);
-
 }
 
 
@@ -1048,17 +667,13 @@ function exportCSV() {
 
 function escapeHTML(value) {
 
-    return String(value ?? "")
-        .replace(/[&<>"']/g, char => ({
-
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#039;"
-
-        })[char]);
-
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[char]);
 }
 
 
@@ -1066,9 +681,12 @@ function escapeHTML(value) {
 // 16. MULAI APLIKASI
 // ======================================
 
+document.getElementById("password").addEventListener("keydown", function(event) {
+    if (event.key === "Enter") login();
+});
+
 checkSession();
 
 </script>
-
 </body>
 </html>
