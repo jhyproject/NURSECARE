@@ -44,6 +44,11 @@ button:hover {
     opacity:.85;
 }
 
+button:disabled {
+    opacity:.6;
+    cursor:not-allowed;
+}
+
 input,select,textarea {
     width:100%;
     padding:11px;
@@ -180,6 +185,7 @@ th {
     background:#e8f5f1;
     border-radius:6px;
     margin-top:15px;
+    overflow-wrap:anywhere;
 }
 
 @media(max-width:700px) {
@@ -216,9 +222,7 @@ th {
 
 <body>
 
-<!-- =========================
-LOGIN
-========================= -->
+<!-- LOGIN -->
 
 <div id="loginPage" class="login">
 
@@ -259,9 +263,7 @@ LOGIN
 </div>
 
 
-<!-- =========================
-APLIKASI UTAMA
-========================= -->
+<!-- APLIKASI UTAMA -->
 
 <div id="app" class="hidden">
 
@@ -285,8 +287,6 @@ Logout
 
 <div class="container">
 
-<!-- SIDEBAR -->
-
 <nav class="sidebar">
 
 <button onclick="showPage('dashboard')">
@@ -307,8 +307,6 @@ Laporan
 
 </nav>
 
-
-<!-- CONTENT -->
 
 <main class="content">
 
@@ -388,9 +386,7 @@ oninput="renderPatients()"
 
 </thead>
 
-<tbody id="patientTable">
-
-</tbody>
+<tbody id="patientTable"></tbody>
 
 </table>
 
@@ -412,60 +408,36 @@ oninput="renderPatients()"
 <form id="patientForm">
 
 <label>Nomor Rekam Medis</label>
-
-<input
-type="text"
-id="mr"
-required
->
+<input type="text" id="mr" required>
 
 <label>Nama Pasien</label>
-
-<input
-type="text"
-id="name"
-required
->
+<input type="text" id="name" required>
 
 <label>Tanggal Lahir</label>
-
-<input
-type="date"
-id="birth"
->
+<input type="date" id="birth">
 
 <label>Jenis Kelamin</label>
 
 <select id="gender">
-
 <option value="">Pilih Jenis Kelamin</option>
 <option value="Laki-laki">Laki-laki</option>
 <option value="Perempuan">Perempuan</option>
-
 </select>
 
 <label>Alamat</label>
-
 <textarea id="address"></textarea>
 
 <label>Nomor Telepon</label>
-
-<input
-type="tel"
-id="phone"
->
+<input type="tel" id="phone">
 
 <label>Jenis Kunjungan</label>
 
 <select id="visit">
-
 <option value="Rawat Jalan">Rawat Jalan</option>
 <option value="Rawat Inap">Rawat Inap</option>
-
 </select>
 
 <label>Diagnosis</label>
-
 <textarea id="diagnosis"></textarea>
 
 <button type="submit" id="saveButton">
@@ -515,12 +487,8 @@ EKSPOR LAPORAN CSV
 // 1. KONFIGURASI SUPABASE
 // ======================================
 
-// MASUKKAN PROJECT URL MILIK KAMU
-
 const SUPABASE_URL =
 "https://dfyvyuaqirpsracqruho.supabase.co";
-
-// MASUKKAN PUBLISHABLE KEY MILIK KAMU
 
 const SUPABASE_KEY =
 "sb_publishable_4o5QhuKNRLQrAFByiyec4g_lii0YbX7";
@@ -529,6 +497,12 @@ const SUPABASE_KEY =
 // ======================================
 // 2. MEMBUAT KONEKSI DATABASE
 // ======================================
+
+if (!window.supabase) {
+    document.getElementById("loginError").innerText =
+        "Library Supabase gagal dimuat. Periksa koneksi internet.";
+    throw new Error("Supabase JS library tidak tersedia.");
+}
 
 const db = window.supabase.createClient(
     SUPABASE_URL,
@@ -568,19 +542,13 @@ async function login() {
 
     errorBox.innerText = "";
 
-    if(username !== "admin") {
-
-        errorBox.innerText =
-            "Username tidak sesuai!";
-
+    if (username !== "admin") {
+        errorBox.innerText = "Username tidak sesuai!";
         return;
     }
 
-    if(!password) {
-
-        errorBox.innerText =
-            "Password harus diisi!";
-
+    if (!password) {
+        errorBox.innerText = "Password harus diisi!";
         return;
     }
 
@@ -589,27 +557,32 @@ async function login() {
 
     try {
 
-        const {data,error} =
+        const { data, error } =
             await db.auth.signInWithPassword({
 
                 email: "admin@nursecare.local",
+                password: password
 
-                password: kelompok1D            });
+            });
 
-        if(error) {
+        if (error) {
+
+            console.error("Login error:", error);
 
             errorBox.innerText =
-                "Login gagal. Periksa password dan koneksi.";
+                "Login gagal: " + error.message;
 
             return;
         }
 
-        openApp();
+        await openApp();
 
-    } catch(error) {
+    } catch (error) {
+
+        console.error("Koneksi error:", error);
 
         errorBox.innerText =
-            "Koneksi database gagal.";
+            "Koneksi database gagal: " + error.message;
 
     } finally {
 
@@ -628,13 +601,13 @@ async function login() {
 async function openApp() {
 
     document.getElementById("loginPage")
-    .classList.add("hidden");
+        .classList.add("hidden");
 
     document.getElementById("app")
-    .classList.remove("hidden");
+        .classList.remove("hidden");
 
     document.getElementById("adminName")
-    .innerText = "Administrator";
+        .innerText = "Administrator";
 
     await loadPatients();
 
@@ -649,19 +622,23 @@ async function openApp() {
 
 async function checkSession() {
 
-    const {data,error} =
-        await db.auth.getSession();
+    try {
 
-    if(error) {
+        const { data, error } =
+            await db.auth.getSession();
 
-        console.error(error);
+        if (error) {
+            console.error("Session error:", error);
+            return;
+        }
 
-        return;
-    }
+        if (data.session) {
+            await openApp();
+        }
 
-    if(data.session) {
+    } catch (error) {
 
-        openApp();
+        console.error("Session gagal:", error);
 
     }
 
@@ -674,11 +651,11 @@ async function checkSession() {
 
 async function logout() {
 
-    if(!confirm("Apakah kamu yakin ingin logout?")) {
+    if (!confirm("Apakah kamu yakin ingin logout?")) {
         return;
     }
 
-    if(patientChannel) {
+    if (patientChannel) {
 
         await db.removeChannel(patientChannel);
 
@@ -700,14 +677,12 @@ async function logout() {
 function showPage(page) {
 
     document.querySelectorAll("main section")
-    .forEach(section => {
-
-        section.classList.add("hidden");
-
-    });
+        .forEach(section => {
+            section.classList.add("hidden");
+        });
 
     document.getElementById(page)
-    .classList.remove("hidden");
+        .classList.remove("hidden");
 
 }
 
@@ -718,26 +693,24 @@ function showPage(page) {
 
 async function loadPatients() {
 
-    if(loading) return;
+    if (loading) return;
 
     loading = true;
 
     document.getElementById("syncStatus")
-    .innerText = "Memuat data database...";
+        .innerText = "Memuat data database...";
 
     try {
 
-        const {data,error} = await db
+        const { data, error } = await db
             .from("patients")
             .select("*")
             .order("created_at", {
-                ascending:false
+                ascending: false
             });
 
-        if(error) {
-
+        if (error) {
             throw error;
-
         }
 
         patients = data || [];
@@ -747,15 +720,15 @@ async function loadPatients() {
         updateDashboard();
 
         document.getElementById("syncStatus")
-        .innerText =
+            .innerText =
             "Database terhubung. Data berhasil diperbarui.";
 
-    } catch(error) {
+    } catch (error) {
 
-        console.error(error);
+        console.error("Gagal mengambil data:", error);
 
         document.getElementById("syncStatus")
-        .innerText =
+            .innerText =
             "Gagal mengambil data: " + error.message;
 
     } finally {
@@ -772,85 +745,85 @@ async function loadPatients() {
 // ======================================
 
 document.getElementById("patientForm")
-.addEventListener("submit", async function(e) {
+    .addEventListener("submit", async function(e) {
 
-    e.preventDefault();
+        e.preventDefault();
 
-    const button =
-        document.getElementById("saveButton");
+        const button =
+            document.getElementById("saveButton");
 
-    const message =
-        document.getElementById("formMessage");
+        const message =
+            document.getElementById("formMessage");
 
-    button.disabled = true;
-    button.innerText = "MENYIMPAN...";
+        button.disabled = true;
+        button.innerText = "MENYIMPAN...";
 
-    message.innerText = "";
+        message.innerText = "";
 
-    const patient = {
+        const patient = {
 
-        medical_record:
-            document.getElementById("mr").value.trim(),
+            medical_record:
+                document.getElementById("mr").value.trim(),
 
-        name:
-            document.getElementById("name").value.trim(),
+            name:
+                document.getElementById("name").value.trim(),
 
-        birth_date:
-            document.getElementById("birth").value || null,
+            birth_date:
+                document.getElementById("birth").value || null,
 
-        gender:
-            document.getElementById("gender").value,
+            gender:
+                document.getElementById("gender").value || null,
 
-        address:
-            document.getElementById("address").value.trim(),
+            address:
+                document.getElementById("address").value.trim(),
 
-        phone:
-            document.getElementById("phone").value.trim(),
+            phone:
+                document.getElementById("phone").value.trim(),
 
-        visit_type:
-            document.getElementById("visit").value,
+            visit_type:
+                document.getElementById("visit").value,
 
-        diagnosis:
-            document.getElementById("diagnosis").value.trim()
+            diagnosis:
+                document.getElementById("diagnosis").value.trim()
 
-    };
+        };
 
-    try {
+        try {
 
-        const {error} = await db
-            .from("patients")
-            .insert([patient]);
+            const { error } = await db
+                .from("patients")
+                .insert([patient]);
 
-        if(error) {
+            if (error) {
+                throw error;
+            }
 
-            throw error;
+            message.className = "success";
+
+            message.innerText =
+                "Data pasien berhasil disimpan secara online.";
+
+            this.reset();
+
+            await loadPatients();
+
+        } catch (error) {
+
+            console.error("Gagal menyimpan:", error);
+
+            message.className = "error";
+
+            message.innerText =
+                "Gagal menyimpan data: " + error.message;
+
+        } finally {
+
+            button.disabled = false;
+            button.innerText = "SIMPAN DATA";
 
         }
 
-        message.className = "success";
-
-        message.innerText =
-            "Data pasien berhasil disimpan secara online.";
-
-        this.reset();
-
-        await loadPatients();
-
-    } catch(error) {
-
-        message.className = "error";
-
-        message.innerText =
-            "Gagal menyimpan data: " + error.message;
-
-    } finally {
-
-        button.disabled = false;
-        button.innerText = "SIMPAN DATA";
-
-    }
-
-});
+    });
 
 
 // ======================================
@@ -860,55 +833,53 @@ document.getElementById("patientForm")
 function renderPatients() {
 
     const keyword =
-        document.getElementById("search")
-        .value.toLowerCase();
+        document.getElementById("search").value.toLowerCase();
 
     const filtered = patients.filter(p => {
 
         return (
 
-            (p.name || "").toLowerCase()
-            .includes(keyword)
+            (p.name || "").toLowerCase().includes(keyword)
 
             ||
 
-            (p.medical_record || "").toLowerCase()
-            .includes(keyword)
+            (p.medical_record || "")
+                .toLowerCase().includes(keyword)
 
         );
 
     });
 
     document.getElementById("patientTable")
-    .innerHTML = filtered.map((p,i) => `
+        .innerHTML = filtered.map((p, i) => `
 
-        <tr>
+            <tr>
 
-            <td>${i+1}</td>
+                <td>${i + 1}</td>
 
-            <td>${escapeHTML(p.medical_record)}</td>
+                <td>${escapeHTML(p.medical_record)}</td>
 
-            <td>${escapeHTML(p.name)}</td>
+                <td>${escapeHTML(p.name)}</td>
 
-            <td>${escapeHTML(p.gender || "-")}</td>
+                <td>${escapeHTML(p.gender || "-")}</td>
 
-            <td>${escapeHTML(p.visit_type || "-")}</td>
+                <td>${escapeHTML(p.visit_type || "-")}</td>
 
-            <td>
+                <td>
 
-                <button
-                class="danger"
-                onclick="deletePatient(${p.id})">
+                    <button
+                    class="danger"
+                    onclick="deletePatient(${Number(p.id)})">
 
-                Hapus
+                    Hapus
 
-                </button>
+                    </button>
 
-            </td>
+                </td>
 
-        </tr>
+            </tr>
 
-    `).join("");
+        `).join("");
 
 }
 
@@ -919,30 +890,28 @@ function renderPatients() {
 
 async function deletePatient(id) {
 
-    if(!confirm("Hapus data pasien ini?")) {
-
+    if (!confirm("Hapus data pasien ini?")) {
         return;
-
     }
 
     try {
 
-        const {error} = await db
+        const { error } = await db
             .from("patients")
             .delete()
-            .eq("id",id);
+            .eq("id", id);
 
-        if(error) {
-
+        if (error) {
             throw error;
-
         }
 
         alert("Data berhasil dihapus.");
 
         await loadPatients();
 
-    } catch(error) {
+    } catch (error) {
+
+        console.error("Gagal menghapus:", error);
 
         alert("Gagal menghapus: " + error.message);
 
@@ -957,33 +926,33 @@ async function deletePatient(id) {
 
 function subscribePatients() {
 
-    if(patientChannel) return;
+    if (patientChannel) return;
 
-    patientChannel = db.channel("nursecare-patient-sync")
+    patientChannel = db
+        .channel("nursecare-patient-sync")
 
-    .on(
-        "postgres_changes",
-        {
-            event:"*",
-            schema:"public",
-            table:"patients"
-        },
+        .on(
+            "postgres_changes",
+            {
+                event: "*",
+                schema: "public",
+                table: "patients"
+            },
 
-        payload => {
+            payload => {
 
-            loadPatients();
+                console.log("Perubahan data:", payload);
 
-        }
-    )
+                loadPatients();
 
-    .subscribe(status => {
+            }
+        )
 
-        console.log(
-            "Realtime status:",
-            status
-        );
+        .subscribe(status => {
 
-    });
+            console.log("Realtime status:", status);
+
+        });
 
 }
 
@@ -995,13 +964,13 @@ function subscribePatients() {
 function updateDashboard() {
 
     document.getElementById("totalPatients")
-    .innerText = patients.length;
+        .innerText = patients.length;
 
     document.getElementById("totalVisits")
-    .innerText = patients.length;
+        .innerText = patients.length;
 
     document.getElementById("reportTotal")
-    .innerText = patients.length;
+        .innerText = patients.length;
 
 }
 
@@ -1038,25 +1007,24 @@ function exportCSV() {
 
     ]);
 
-    const csv = [header,...rows]
+    const csv = [header, ...rows]
 
-    .map(row => row.map(value =>
+        .map(row => row.map(value =>
 
-        '"' +
-        String(value ?? "")
-        .replace(/"/g,'""') +
-        '"'
+            '"' +
+            String(value ?? "").replace(/"/g, '""') +
+            '"'
 
-    ).join(","))
+        ).join(","))
 
-    .join("\n");
+        .join("\n");
 
     const blob = new Blob(
 
         ["\uFEFF" + csv],
 
         {
-            type:"text/csv;charset=utf-8;"
+            type: "text/csv;charset=utf-8;"
         }
 
     );
@@ -1081,15 +1049,15 @@ function exportCSV() {
 function escapeHTML(value) {
 
     return String(value ?? "")
-    .replace(/[&<>"']/g, char => ({
+        .replace(/[&<>"']/g, char => ({
 
-        "&":"&amp;",
-        "<":"&lt;",
-        ">":"&gt;",
-        '"':"&quot;",
-        "'":"&#039;"
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
 
-    })[char]);
+        })[char]);
 
 }
 
